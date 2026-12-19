@@ -64,6 +64,7 @@ void TunevocalsAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
     spec.maximumBlockSize = (juce::uint32) samplesPerBlock;
     spec.numChannels = (juce::uint32) getTotalNumOutputChannels();
     compressor.prepare (spec);
+    reverb.prepare (spec);
     reverb.reset();
     delayLine.setMaximumDelayInSamples ((int) sampleRate + 1);
     delayLine.prepare (spec);
@@ -245,9 +246,8 @@ void TunevocalsAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         rp.dryLevel = 1.0f - rp.wetLevel;
         rp.width = 1.0f;
         reverb.setParameters (rp);
-        reverb.processStereo (buffer.getWritePointer (0),
-                              buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : buffer.getWritePointer (0),
-                              buffer.getNumSamples());
+        juce::dsp::AudioBlock<float> block (buffer);
+        reverb.process (juce::dsp::ProcessContextReplacing<float> (block));
     }
 
     for (int ch = 0; ch < channels; ++ch)
